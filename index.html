@@ -297,6 +297,7 @@ const PROMPT = PROMPT_BASE +
 `2) En sonda, kodları doldurarak yalnızca şu linki ver. Kod bloğu kullanma, link tıklanabilir olsun:
 ${LINK_BASE}#kart-BİNA-PATRONUS-ASA-DERS-ÖZELLİK1-ÖZELLİK2-ÖZELLİK3
 Linkin son kısmı şuna benzemeli: #kart-b-susamuru-asma-astronomi-merakli-empatik-analitik`;
+const GEMINI_LINK_OK = (()=>{ try{ return /(^|\.)onedio\.com$/.test(new URL(LINK_BASE).hostname) }catch(e){ return false } })();
 /* Gemini tanımadığı linkleri Google aramasına çeviriyor → dönüş kopyalanabilir kart koduyla */
 const PROMPT_GEMINI = PROMPT_BASE +
 `2) En sonda, tek satırlık bir kod bloğu içinde yalnızca kart kodunu ver. Link verme.
@@ -308,7 +309,9 @@ const $ = s => document.querySelector(s);
 const state = {name:'', ai:'chatgpt', codes:null, fixes:[], key:'', imgSource:'demo'};
 const AI = {
   chatgpt:{n:'ChatGPT', prompt:PROMPT, mode:'link', url:'https://chatgpt.com/?q='+encodeURIComponent(PROMPT), s1:'ChatGPT yeni sekmede açıldı, prompt hazır. <b>Gönder</b>\'e bas.'},
-  gemini:{n:'Gemini', prompt:PROMPT_GEMINI, mode:'code', url:'https://gemini.google.com/app', copy:true, s1:'Gemini yeni sekmede açıldı ve prompt kopyalandı. Mesaj kutusuna <b>yapıştırıp gönder</b>.'}
+  /* Gemini, onedio.com linklerini (…/hp#kart-…) doğrudan veriyor; diğer alan adlarını Google aramasına çeviriyor.
+     Sayfa onedio.com'da yayındaysa Gemini de linkle döner, değilse kart koduyla. */
+  gemini:{n:'Gemini', prompt:GEMINI_LINK_OK?PROMPT:PROMPT_GEMINI, mode:GEMINI_LINK_OK?'link':'code', url:'https://gemini.google.com/app', copy:true, s1:'Gemini yeni sekmede açıldı ve prompt kopyalandı. Mesaj kutusuna <b>yapıştırıp gönder</b>.'}
 };
 const LOCAL = location.protocol==='file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 if(LOCAL && !API_BASE) $('#dev').hidden=false;
