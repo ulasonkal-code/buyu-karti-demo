@@ -23,6 +23,7 @@
     --radius:16px;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{
     margin:0; background:radial-gradient(1200px 600px at 50% -10%,#2a2150 0%,var(--bg) 60%) fixed, var(--bg);
     color:var(--text); font:16px/1.5 var(--body); min-height:100vh;
@@ -119,11 +120,12 @@
       <div class="panel" id="ai-wait" style="margin-top:14px" hidden>
         <div class="stepsv">
           <div><em>1</em><span id="ai-step1"></span></div>
-          <div><em>2</em><span>Cevabın sonundaki <b>linke dokun</b>. Kartın Onedio'da açılır.</span></div>
+          <div><em>2</em><span id="ai-step2"></span></div>
+          <div id="ai-step3row" hidden><em>3</em><span>Bu sekmeye dön ve kodu aşağıya yapıştır. Kartın kendiliğinden oluşur.</span></div>
         </div>
-        <details>
-          <summary>Link açılmadı mı?</summary>
-          <label class="f" for="paste" style="margin-top:10px">Linki buraya yapıştır</label>
+        <details id="paste-wrap">
+          <summary id="paste-sum">Link açılmadı mı?</summary>
+          <label class="f" for="paste" style="margin-top:10px">Linki ya da kodu buraya yapıştır</label>
           <textarea id="paste" placeholder="…#kart-b-susamuru-asma-astronomi-merakli-empatik-analitik"></textarea>
           <div class="err" id="paste-err"></div>
           <button class="btn gold" id="go">Kartımı oluştur</button>
@@ -277,7 +279,7 @@ const TRAITS = {
 
 /* ================= SABİT PROMPT ================= */
 const list = o => Object.keys(o).join(', ');
-const PROMPT =
+const PROMPT_BASE =
 `Sen Onedio'nun Büyücülük Okulu Kartı asistanısın. Hafızanı ve benimle yaptığın önceki sohbetleri kullanarak kişiliğimi analiz et. Bana soru sorma; hakkımda az bilgin varsa elindeki ipuçlarıyla en olası seçimi yap.
 
 Aşağıdaki listelerden YALNIZCA verilen kodları kullanarak seçim yap:
@@ -289,16 +291,24 @@ Aşağıdaki listelerden YALNIZCA verilen kodları kullanarak seçim yap:
 
 Cevabını şöyle ver:
 1) Hakkımda bildiklerine dayanan en fazla 2 cümlelik kısa bir gerekçe. Özel ya da hassas bilgi yazma.
-2) En sonda, kodları doldurarak yalnızca şu linki ver. Kod bloğu kullanma, link tıklanabilir olsun:
+`;
+/* ChatGPT linkleri olduğu gibi tıklanabilir bırakıyor → dönüş linkle */
+const PROMPT = PROMPT_BASE +
+`2) En sonda, kodları doldurarak yalnızca şu linki ver. Kod bloğu kullanma, link tıklanabilir olsun:
 ${LINK_BASE}#kart-BİNA-PATRONUS-ASA-DERS-ÖZELLİK1-ÖZELLİK2-ÖZELLİK3
 Linkin son kısmı şuna benzemeli: #kart-b-susamuru-asma-astronomi-merakli-empatik-analitik`;
+/* Gemini tanımadığı linkleri Google aramasına çeviriyor → dönüş kopyalanabilir kart koduyla */
+const PROMPT_GEMINI = PROMPT_BASE +
+`2) En sonda, tek satırlık bir kod bloğu içinde yalnızca kart kodunu ver. Link verme.
+Biçim: kart-BİNA-PATRONUS-ASA-DERS-ÖZELLİK1-ÖZELLİK2-ÖZELLİK3
+Örnek: kart-b-susamuru-asma-astronomi-merakli-empatik-analitik`;
 
 /* ================= YARDIMCILAR ================= */
 const $ = s => document.querySelector(s);
 const state = {name:'', ai:'chatgpt', codes:null, fixes:[], key:'', imgSource:'demo'};
 const AI = {
-  chatgpt:{n:'ChatGPT', url:'https://chatgpt.com/?q='+encodeURIComponent(PROMPT), s1:'ChatGPT yeni sekmede açıldı, prompt hazır. <b>Gönder</b>\'e bas.'},
-  gemini:{n:'Gemini', url:'https://gemini.google.com/app', copy:true, s1:'Gemini yeni sekmede açıldı ve prompt kopyalandı. <b>Yapıştırıp gönder.</b>'}
+  chatgpt:{n:'ChatGPT', prompt:PROMPT, mode:'link', url:'https://chatgpt.com/?q='+encodeURIComponent(PROMPT), s1:'ChatGPT yeni sekmede açıldı, prompt hazır. <b>Gönder</b>\'e bas.'},
+  gemini:{n:'Gemini', prompt:PROMPT_GEMINI, mode:'code', url:'https://gemini.google.com/app', copy:true, s1:'Gemini yeni sekmede açıldı ve prompt kopyalandı. Mesaj kutusuna <b>yapıştırıp gönder</b>.'}
 };
 const LOCAL = location.protocol==='file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 if(LOCAL && !API_BASE) $('#dev').hidden=false;
@@ -327,13 +337,19 @@ document.querySelectorAll('a.ai').forEach(a=>{
     state.ai=a.dataset.ai; state.name=$('#name').value.trim().slice(0,24);
     try{ localStorage.setItem('hp_name',state.name); localStorage.setItem('hp_ai',state.ai); }catch(e){}
     document.querySelectorAll('a.ai').forEach(x=>x.classList.toggle('sel',x===a));
-    if(A.copy) copyText(PROMPT);
-    $('#ai-step1').innerHTML=A.s1; $('#paste-err').textContent=''; $('#sim').innerHTML='';
+    if(A.copy) copyText(A.prompt);
+    const code = A.mode==='code';
+    $('#ai-step1').innerHTML=A.s1;
+    $('#ai-step2').innerHTML = code ? 'Cevabın sonundaki <b>kart kodunu</b> kod kutusunun kopyala düğmesiyle kopyala.' : 'Cevabın sonundaki <b>linke dokun</b>. Kartın Onedio\'da açılır.';
+    $('#ai-step3row').hidden = !code;
+    $('#paste-wrap').open = code;
+    $('#paste-sum').textContent = code ? 'Kart kodunu buraya yapıştır' : 'Link açılmadı mı?';
+    $('#prompt-box').textContent = A.prompt; $('#paste-err').textContent=''; $('#sim').innerHTML='';
     $('#ai-wait').hidden=false;
     setTimeout(()=>$('#ai-wait').scrollIntoView({behavior:'smooth',block:'start'}),100);
   });
 });
-$('#copy-prompt').onclick=e=>{copyText(PROMPT).then(ok=>{e.target.textContent=ok?'Kopyalandı ✓':'Kopyalanamadı';setTimeout(()=>e.target.textContent='Prompt\'u kopyala',1600)})};
+$('#copy-prompt').onclick=e=>{copyText(AI[state.ai].prompt).then(ok=>{e.target.textContent=ok?'Kopyalandı ✓':'Kopyalanamadı';setTimeout(()=>e.target.textContent='Prompt\'u kopyala',1600)})};
 
 /* Linkteki "#kart-b-susamuru-asma-astronomi-merakli-empatik-analitik" kısmını (ya da eski HP1. kodunu) okur */
 function parseAny(text){
