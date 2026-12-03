@@ -105,8 +105,8 @@
   <!-- BAŞLA: doğrudan yapay zekâ seçimi -->
   <section class="screen" id="s-ai">
     <div class="narrow">
-      <h1>Yapay zekân seni ne kadar tanıyor?</h1>
-      <p class="lead">ChatGPT ya da Gemini, seninle yaptığı sohbetlere bakarak büyücülük okulundaki binanı, patronusunu ve asanı seçsin. Kartını Onedio hazırlasın.</p>
+      <h1>Büyücülük okulundan mektubun var.</h1>
+      <p class="lead">Seni en iyi kim tanıyor? Her gün konuştuğun yapay zekân. ChatGPT ya da Gemini sohbetlerine baksın; binanı, patronusunu ve asanı seçsin. Kabul kartını biz hazırlayalım.</p>
       <div class="panel">
         <label class="f" for="name">Kartında görünecek adın (isteğe bağlı)</label>
         <input type="text" id="name" maxlength="24" placeholder="Örn. Deniz">
@@ -160,13 +160,13 @@
   <section class="screen" id="s-proc" hidden>
     <div class="grid2">
       <div class="panel">
-        <h2>Kartın hazırlanıyor…</h2>
+        <h2>Patronusun çağrılıyor…</h2>
         <div class="proc" id="proc">
-          <div><i></i><span>Kart kodu okunuyor ve doğrulanıyor</span></div>
-          <div><i></i><span>Görsel promptu sabit stile göre kuruluyor</span></div>
-          <div><i></i><span id="gen-label">Görsel üretiliyor</span></div>
-          <div><i></i><span>Kişisel analiz yazılıyor</span></div>
-          <div><i></i><span>Kart şablonda birleştiriliyor</span></div>
+          <div><i></i><span>Yapay zekânın kararı okunuyor</span></div>
+          <div><i></i><span>Binanın renkleri hazırlanıyor</span></div>
+          <div><i></i><span id="gen-label">Patronusun beliriyor</span></div>
+          <div><i></i><span>Kişisel yorumun yazılıyor</span></div>
+          <div><i></i><span>Kartın mühürleniyor</span></div>
         </div>
         <div id="fix-warn"></div>
       </div>
@@ -225,52 +225,56 @@ const LINK_BASE = PAGE_URL || (!IN_FRAME && /^https?:$/.test(location.protocol)
 /* ================= SÖZLÜK (sunucu/sozluk.js ile aynı) ================= */
 const HOUSES = {
   a:{name:'Anka',   sym:'🔥', c:['#2b0909','#7d1717'], acc:'#f2b84b', en:'deep crimson and gold',
-     desc:'Önce kalbinle hareket edersin; zor anlarda öne çıkan hep sen olursun.'},
+     scene:'a crimson-and-gold tower common room with a roaring stone fireplace, velvet armchairs and tall arched windows',
+     desc:'Zor anda ilk adımı atan hep sensin. Küllerinden yeniden doğmayı bilen bir cesaretin var; seni yere düşüren hiçbir şey, ayağa kalkmanı engelleyemiyor.'},
   b:{name:'Baykuş', sym:'🦉', c:['#08122e','#1f3c7c'], acc:'#cfdcf0', en:'midnight blue and silver',
-     desc:'Her şeyin bir mantığını ararsın; soru sormak senin için nefes almak gibi.'},
+     scene:'a moonlit blue-and-silver tower library with towering ancient bookshelves, rolling ladders and a domed ceiling painted with stars',
+     desc:'Bir sorunun cevabını bulmadan uyuyamayanlardansın. Kütüphanenin en tozlu rafında bile aradığını bulursun; merakın, en güçlü büyün.'},
   k:{name:'Kurt',   sym:'🐺', c:['#0a1d12','#1f5b39'], acc:'#e8c96c', en:'forest green and warm gold',
-     desc:'Sevdiklerin için her şeyi göze alırsın; sadakatin en güçlü büyün.'},
+     scene:'a warm green-and-gold common room with round wooden doors, hanging plants, copper lanterns and a crackling hearth',
+     desc:'Sürün için her şeyi göze alırsın. Sevdiklerini korumak senin için bir görev değil, doğanın ta kendisi.'},
   t:{name:'Tilki',  sym:'🦊', c:['#1a0a27','#4c1f70'], acc:'#e9a8ff', en:'royal purple and black',
-     desc:'Planın hep bir adım öndedir; hedefe giden yolu herkesten önce görürsün.'}
+     scene:'a sleek purple-and-black vaulted stone hall lit by silver lanterns, with rippling water light dancing across the walls',
+     desc:'Herkes bir sonraki hamleyi düşünürken sen üç hamle sonrasındasın. Hedefini koydun mu, oraya giden en zekice yolu ilk sen bulursun.'}
 };
 const PATRONUS = {
-  'geyik':{n:'Geyik',e:'🦌',en:'stag',l:'sessizce koruyan, zarif bir güç'},
-  'susamuru':{n:'Su samuru',e:'🦦',en:'otter',l:'oyunbaz, meraklı ve hep hareket hâlinde'},
-  'tilki':{n:'Tilki',e:'🦊',en:'fox',l:'çevik zekâ ve keskin sezgi'},
-  'kedi':{n:'Kedi',e:'🐈',en:'cat',l:'bağımsız, gözlemci ve gizemli'},
-  'at':{n:'At',e:'🐎',en:'horse',l:'özgürlüğüne düşkün ve yorulmak bilmeyen'},
-  'kugu':{n:'Kuğu',e:'🦢',en:'swan',l:'zarafetin ardında sarsılmaz bir bağlılık'},
-  'kartal':{n:'Kartal',e:'🦅',en:'eagle',l:'büyük resmi gören, yükseklerde uçan'},
-  'tavsan':{n:'Tavşan',e:'🐇',en:'hare',l:'hızlı düşünen ve fırsatı kaçırmayan'},
-  'yunus':{n:'Yunus',e:'🐬',en:'dolphin',l:'neşeli, sosyal ve şefkatli'},
-  'ayi':{n:'Ayı',e:'🐻',en:'bear',l:'güçlü, sakin ve koruyucu'},
-  'sincap':{n:'Sincap',e:'🐿️',en:'squirrel',l:'enerjik, planlı ve tutumlu'},
-  'kirpi':{n:'Kirpi',e:'🦔',en:'hedgehog',l:'dışı dikenli, içi yumuşacık'},
-  'karga':{n:'Karga',e:'🐦',en:'raven',l:'zeki, stratejik ve hafızası güçlü'},
-  'aslan':{n:'Aslan',e:'🦁',en:'lion',l:'doğal bir lider, cesur bir yürek'},
-  'kopek':{n:'Köpek',e:'🐕',en:'dog',l:'sadık, sıcak ve güvenilir'},
-  'kelebek':{n:'Kelebek',e:'🦋',en:'butterfly',l:'değişimi seven, hafif ve yaratıcı'}
+  'geyik':{n:'Geyik',e:'🦌',en:'stag',l:'en karanlık anda bile ışığı taşıyan, sessiz bir koruyucu'},
+  'susamuru':{n:'Su samuru',e:'🦦',en:'otter',l:'kahkahasıyla en ağır havayı bile dağıtan, oyunbaz bir ruh'},
+  'tilki':{n:'Tilki',e:'🦊',en:'fox',l:'kimsenin görmediği çıkış yolunu ilk fark eden, kurnaz bir zihin'},
+  'kedi':{n:'Kedi',e:'🐈',en:'cat',l:'kendi yolunu çizen, her şeyi gören ama az konuşan bir gözlemci'},
+  'at':{n:'At',e:'🐎',en:'horse',l:'dizgin sevmeyen, özgürlüğüyle nefes alan bir ruh'},
+  'kugu':{n:'Kuğu',e:'🦢',en:'swan',l:'zarafetinin altında sarsılmaz bir sadakat taşıyan bir kalp'},
+  'kartal':{n:'Kartal',e:'🦅',en:'eagle',l:'olaylara hep yukarıdan, büyük resme bakan bir vizyon'},
+  'tavsan':{n:'Tavşan',e:'🐇',en:'hare',l:'fırsatı herkesten önce sezen, ışık hızında bir sezgi'},
+  'yunus':{n:'Yunus',e:'🐬',en:'dolphin',l:'girdiği her ortamı aydınlatan, şefkatli bir enerji'},
+  'ayi':{n:'Ayı',e:'🐻',en:'bear',l:'sakin görünen ama sevdikleri söz konusu olunca dağları deviren bir güç'},
+  'sincap':{n:'Sincap',e:'🐿️',en:'squirrel',l:'her zaman bir B planı olan, çalışkan bir zihin'},
+  'kirpi':{n:'Kirpi',e:'🦔',en:'hedgehog',l:'dışı dikenli, içi pamuk gibi; güvenini kazanana her şeyini veren bir ruh'},
+  'karga':{n:'Karga',e:'🐦',en:'raven',l:'hiçbir ayrıntıyı unutmayan, stratejik ve keskin bir zekâ'},
+  'aslan':{n:'Aslan',e:'🦁',en:'lion',l:'odaya girdiği an herkesin fark ettiği doğal bir liderlik'},
+  'kopek':{n:'Köpek',e:'🐕',en:'dog',l:'sadakati sorgulanamayan, sıcacık bir yol arkadaşı'},
+  'kelebek':{n:'Kelebek',e:'🦋',en:'butterfly',l:'her değişimden daha güzel çıkan, yaratıcı bir ruh'}
 };
 const WANDS = {
-  'asma':{n:'Asma',en:'vine',l:'sezgilerine güvendiğini gösteriyor'},
-  'mese':{n:'Meşe',en:'oak',l:'dayanıklılığının simgesi'},
-  'sogut':{n:'Söğüt',en:'willow',l:'iyileştiren yanını ortaya çıkarıyor'},
-  'ceviz':{n:'Ceviz',en:'walnut',l:'keskin zekânın işareti'},
-  'akcaagac':{n:'Akçaağaç',en:'maple',l:'macera ruhunu besliyor'},
-  'kizilcik':{n:'Kızılcık',en:'dogwood',l:'oyunbaz tarafını yansıtıyor'},
-  'cinar':{n:'Çınar',en:'plane tree',l:'yaşından büyük bir bilgelik taşıyor'},
-  'elma':{n:'Elma',en:'apple',l:'sevgiyle yaptığın büyülerin kaynağı'},
-  'ardic':{n:'Ardıç',en:'juniper',l:'koruyucu doğanı güçlendiriyor'},
-  'ihlamur':{n:'Ihlamur',en:'linden',l:'sakinliğinin ve dengenin sırrı'}
+  'asma':{n:'Asma',en:'vine',l:'sezgilerine güvenmen gerektiğini fısıldıyor'},
+  'mese':{n:'Meşe',en:'oak',l:'fırtınada bile eğilmeyen dayanıklılığını simgeliyor'},
+  'sogut':{n:'Söğüt',en:'willow',l:'kırılanı onarma yeteneğine işaret ediyor'},
+  'ceviz':{n:'Ceviz',en:'walnut',l:'en çetrefil büyüleri bile keskin zekânla çözeceğini söylüyor'},
+  'akcaagac':{n:'Akçaağaç',en:'maple',l:'seni hep yeni maceralara sürükleyecek'},
+  'kizilcik':{n:'Kızılcık',en:'dogwood',l:'şakaya ve oyunbaz büyülere yatkın olduğunu ele veriyor'},
+  'cinar':{n:'Çınar',en:'plane tree',l:'yaşından büyük bir bilgelik taşıdığını gösteriyor'},
+  'elma':{n:'Elma',en:'apple',l:'sevgiyle yapılan büyünün en güçlüsü olduğunu hatırlatıyor'},
+  'ardic':{n:'Ardıç',en:'juniper',l:'seni ve sevdiklerini kötü niyetli büyülerden koruyor'},
+  'ihlamur':{n:'Ihlamur',en:'linden',l:'kaosun ortasında bile dinginliğini korumanı sağlıyor'}
 };
 const DERS = {
-  'iksir':{n:'İksir',en:'bubbling potion vials'},
-  'buyu':{n:'Tılsım ve Büyüler',en:'floating spell runes'},
-  'astronomi':{n:'Astronomi',en:'constellations and a telescope'},
-  'bitki':{n:'Bitkibilim',en:'glowing magical plants'},
-  'yaratik':{n:'Büyülü Yaratıklar',en:'tiny magical creatures'},
-  'kehanet':{n:'Kehanet',en:'a crystal ball and mystic cards'},
-  'koruma':{n:'Koruyucu Büyüler',en:'a shimmering protective shield'}
+  'iksir':{n:'İksir',en:'bubbling copper cauldrons and rows of glowing glass potion vials'},
+  'buyu':{n:'Tılsım ve Büyüler',en:'feathers and open spellbooks floating in mid-air, glowing runes drifting around them'},
+  'astronomi':{n:'Astronomi',en:'a brass telescope by the window and an enchanted star chart glowing on the table'},
+  'bitki':{n:'Bitkibilim',en:'enchanted glowing plants in clay pots and curling vines'},
+  'yaratik':{n:'Büyülü Yaratıklar',en:'small curious magical creatures peeking from the shadows'},
+  'kehanet':{n:'Kehanet',en:'a crystal ball swirling with silver mist and scattered tea cups'},
+  'koruma':{n:'Koruyucu Büyüler',en:'a faint shimmering dome of protective light'}
 };
 const TRAITS = {
   'cesur':'Cesur','merakli':'Meraklı','sadik':'Sadık','hirsli':'Hırslı','yaratici':'Yaratıcı','sakin':'Sakin',
@@ -394,19 +398,20 @@ function validate(o){
 }
 function imagePrompt(c){
   const H=HOUSES[c.h],P=PATRONUS[c.p],W=WANDS[c.a],D=DERS[c.d];
-  return `Original illustrated magic-school portrait card art, vertical composition. No text, no letters, no logos, no existing characters or actors.
-Palette: ${H.en}. A luminous translucent silver spirit ${P.en} glowing at the center,
-a ${W.en} wood wand with sparkles in the lower left, ${D.en} subtly in the background.
-Painterly, cinematic night lighting, starry sky.
-Keep the bottom third darker and calm (text will be placed there).`;
+  return `Cinematic fantasy film still inside an ancient wizarding school castle at night: ${H.scene}.
+At the center, a luminous silvery-blue ethereal ${P.en} guardian spirit made of glowing mist and light, softly radiating, with trailing wisps and sparkles.
+In the lower left foreground, an ornate hand-carved ${W.en} wood wand floating, a spark of light at its tip.
+Around the room: ${D.en}. Floating candles drift near the vaulted ceiling; warm candlelight contrasts with the cool silver glow of the spirit. Dust motes, volumetric light, rich textures of old stone, oak and velvet, color palette of ${H.en}.
+Vertical 2:3 composition, full-bleed, no border, no frame. The bottom third is darker and calm for overlaid text.
+No text, no letters, no logos, no emblems, no people, no recognizable characters or actors.`;
 }
 function apiRequest(c){
   return `POST https://fal.run/${FAL_MODEL}
-${JSON.stringify({prompt:imagePrompt(c), image_size:{width:1024,height:1536}, quality:'medium', num_images:1, output_format:'webp'},null,2)}`;
+${JSON.stringify({prompt:imagePrompt(c), image_size:{width:1024,height:1536}, quality:'high', num_images:1, output_format:'webp'},null,2)}`;
 }
 function analysis(c,name){
   const H=HOUSES[c.h],P=PATRONUS[c.p],W=WANDS[c.a],D=DERS[c.d];
-  return `${name?name+', ':''}${name?low(H.desc[0])+H.desc.slice(1):H.desc} Patronusun ${low(P.n)}: ${P.l}. ${W.n} asan ${W.l}. En çok parladığın ders ise ${D.n}.`;
+  return `${name?name+', ':''}${name?low(H.desc[0])+H.desc.slice(1):H.desc} Patronusun ${low(P.n)}: ${P.l}. ${W.n} ağacından asan ${W.l}. Okulda en çok parlayacağın ders ise ${D.n}.`;
 }
 
 /* ================= GÖRSEL ÜRETİMİ ================= */
@@ -440,12 +445,12 @@ async function generateImage(c){
 /* ================= İŞLEME ================= */
 async function start(raw){
   const {codes,fixes}=validate(raw); state.codes=codes; state.fixes=fixes;
-  state.key=`hp_v1_${codes.h}_${codes.p}_${codes.a}_${codes.d}`;
+  state.key=`hp_v2_${codes.h}_${codes.p}_${codes.a}_${codes.d}`;
   $('#codes-json').textContent = JSON.stringify(codes,null,2);
   $('#img-prompt').textContent = apiRequest(codes);
   $('#fix-warn').innerHTML = fixes.length? `<div class="warn">Düzeltilen değerler:<br>${fixes.map(f=>'• '+f).join('<br>')}</div>`:'';
   const willGen = API_BASE || (LOCAL && $('#oa-key').value.trim());
-  $('#gen-label').textContent = willGen ? 'Görsel GPT Image 2 ile üretiliyor (ilk kez üretiliyorsa 20-60 sn)' : 'Görsel üretiliyor (demo: tarayıcıda çiziliyor)';
+  $('#gen-label').textContent = willGen ? 'Patronusun beliriyor (ilk kez çağrılıyorsa 30-90 sn sürebilir)' : 'Patronusun beliriyor';
   const items=[...document.querySelectorAll('#proc > div')]; items.forEach(d=>{d.className='';d.querySelector('i').textContent=''});
   show('proc');
   const fontReady = document.fonts ? Promise.all([document.fonts.load('800 60px Cinzel'),document.fonts.load('600 30px Inter')]).catch(()=>{}) : Promise.resolve();
@@ -505,34 +510,51 @@ function drawCard(c,name,img){
     let g=ctx.createLinearGradient(0,0,0,260); g.addColorStop(0,'rgba(0,0,0,.6)'); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,260);
     g=ctx.createLinearGradient(0,820,0,Hh); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(.35,'rgba(0,0,0,.55)'); g.addColorStop(1,'rgba(0,0,0,.8)'); ctx.fillStyle=g; ctx.fillRect(0,820,W,Hh-820);
   } else drawArt(ctx,H,P,r,W,Hh);
-  ctx.save(); ctx.translate(895,770);
-  ctx.beginPath(); ctx.moveTo(-70,-80); ctx.lineTo(70,-80); ctx.lineTo(70,10); ctx.quadraticCurveTo(70,70,0,100); ctx.quadraticCurveTo(-70,70,-70,10); ctx.closePath();
-  ctx.fillStyle=H.c[1]; ctx.fill(); ctx.lineWidth=6; ctx.strokeStyle=H.acc; ctx.stroke();
-  ctx.font=`72px ${EMOJI}`; ctx.textBaseline='middle'; ctx.fillText(H.sym,0,5); ctx.restore();
-  ctx.textBaseline='alphabetic'; ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='600 24px Inter,sans-serif';
-  spaced(ctx,'ONEDIO · BÜYÜCÜLÜK OKULU KARTI',540,84,4);
-  ctx.fillStyle='#fff'; ctx.font='800 64px Cinzel,Georgia,serif';
-  ctx.fillText(name?up(name):'GENÇ BÜYÜCÜ',540,158);
-  ctx.fillStyle='rgba(0,0,0,.42)'; rr(ctx,60,935,960,355,28); ctx.fill();
-  ctx.strokeStyle=H.acc; ctx.globalAlpha=.5; ctx.lineWidth=2; ctx.stroke(); ctx.globalAlpha=1;
-  ctx.fillStyle=H.acc; ctx.font='800 70px Cinzel,Georgia,serif'; ctx.fillText(up(H.name+' binası'),540,1018);
+  const GOLD='#d9b86c', GOLD_L='#ecd49a';
+  // üstte ve altta metin için karartma
+  let g=ctx.createLinearGradient(0,0,0,250); g.addColorStop(0,'rgba(6,5,12,.75)'); g.addColorStop(1,'rgba(6,5,12,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,250);
+  g=ctx.createLinearGradient(0,820,0,Hh); g.addColorStop(0,'rgba(6,5,12,0)'); g.addColorStop(.38,'rgba(6,5,12,.78)'); g.addColorStop(1,'rgba(6,5,12,.95)'); ctx.fillStyle=g; ctx.fillRect(0,820,W,Hh-820);
+  // altın çift çerçeve ve köşe taşları
+  ctx.strokeStyle=GOLD; ctx.lineWidth=3; ctx.strokeRect(28,28,W-56,Hh-56);
+  ctx.globalAlpha=.55; ctx.lineWidth=1.5; ctx.strokeRect(42,42,W-84,Hh-84); ctx.globalAlpha=1;
+  ctx.fillStyle=GOLD;
+  [[28,28],[W-28,28],[28,Hh-28],[W-28,Hh-28]].forEach(([x,y])=>{ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillRect(-10,-10,20,20);ctx.restore();});
+  // başlık
+  ctx.textBaseline='alphabetic'; ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=16;
+  ctx.fillStyle=GOLD_L; ctx.font='600 26px Cinzel,Georgia,serif'; spaced(ctx,'ONEDIO BÜYÜCÜLÜK OKULU',540,100,7);
+  ctx.fillStyle='#fff'; ctx.font='800 66px Cinzel,Georgia,serif'; ctx.fillText(name?up(name):'GENÇ BÜYÜCÜ',540,178);
+  ctx.shadowBlur=0;
+  // bina mührü (baş harf)
+  ctx.save(); ctx.translate(540,948);
+  const gs=ctx.createRadialGradient(-14,-14,6,0,0,62); gs.addColorStop(0,H.c[1]); gs.addColorStop(1,H.c[0]);
+  ctx.beginPath(); for(let i=0;i<32;i++){const a=i/32*Math.PI*2, rad=i%2?56:62; ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);} ctx.closePath();
+  ctx.fillStyle=gs; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle=GOLD; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,44,0,7); ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle=GOLD_L; ctx.font='800 50px Cinzel,Georgia,serif'; ctx.textBaseline='middle'; ctx.fillText(up(H.name[0]),0,4); ctx.restore();
+  ctx.textBaseline='alphabetic';
+  // bina adı ve ayraç
+  ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=14;
+  ctx.fillStyle=H.acc; ctx.font='800 70px Cinzel,Georgia,serif'; ctx.fillText(up(H.name+' binası'),540,1080);
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=GOLD; ctx.globalAlpha=.7; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(250,1106); ctx.lineTo(500,1106); ctx.moveTo(580,1106); ctx.lineTo(830,1106); ctx.stroke(); ctx.globalAlpha=1;
+  ctx.save(); ctx.translate(540,1106); ctx.rotate(Math.PI/4); ctx.fillStyle=GOLD; ctx.fillRect(-6,-6,12,12); ctx.restore();
   [['PATRONUS',P.n],['ASA',Wd.n],['EN İYİ DERS',D.n]].forEach((col,i)=>{const x=220+i*320;
-    ctx.fillStyle='rgba(255,255,255,.6)'; ctx.font='600 20px Inter,sans-serif'; spaced(ctx,col[0],x,1078,3);
-    ctx.fillStyle='#fff'; ctx.font='600 33px Inter,sans-serif'; wrap(ctx,col[1],x,1120,290,36,2);
+    ctx.fillStyle=GOLD_L; ctx.globalAlpha=.85; ctx.font='600 20px Cinzel,Georgia,serif'; spaced(ctx,col[0],x,1148,4); ctx.globalAlpha=1;
+    ctx.fillStyle='#fff'; ctx.font='600 30px Inter,sans-serif'; wrap(ctx,col[1],x,1186,290,34,2);
   });
   ctx.font='600 26px Inter,sans-serif';
   const labels=c.t.map(k=>TRAITS[k]); const pw=labels.map(l=>ctx.measureText(l).width+48); const total=pw.reduce((a,b)=>a+b,0)+16*(labels.length-1);
   let px=540-total/2;
-  labels.forEach((l,i)=>{ctx.fillStyle='rgba(255,255,255,.12)'; rr(ctx,px,1172,pw[i],50,25); ctx.fill(); ctx.strokeStyle=H.acc; ctx.globalAlpha=.6; ctx.stroke(); ctx.globalAlpha=1;
-    ctx.fillStyle='#fff'; ctx.fillText(l,px+pw[i]/2,1206); px+=pw[i]+16});
-  ctx.fillStyle='rgba(255,255,255,.7)'; ctx.font='500 22px Inter,sans-serif';
-  ctx.fillText(`onedio.com  ·  ${AI[state.ai].n} seni geçmişine göre analiz etti`,540,1262);
+  labels.forEach((l,i)=>{ctx.fillStyle='rgba(236,212,154,.10)'; rr(ctx,px,1222,pw[i],46,23); ctx.fill(); ctx.strokeStyle=GOLD; ctx.globalAlpha=.7; ctx.lineWidth=1.5; ctx.stroke(); ctx.globalAlpha=1;
+    ctx.fillStyle='#fff'; ctx.fillText(l,px+pw[i]/2,1254); px+=pw[i]+16});
+  ctx.fillStyle=GOLD_L; ctx.globalAlpha=.75; ctx.font='500 20px Cinzel,Georgia,serif';
+  spaced(ctx,`ONEDIO.COM  ·  SENİ ${up(AI[state.ai].n)} SEÇTİ`,540,1300,3); ctx.globalAlpha=1;
   return cv.toDataURL('image/png');
 }
 function renderResult(img){
   const c=state.codes, H=HOUSES[c.h];
   $('#card-img').src = drawCard(c,state.name,img);
-  $('#r-src').textContent = `✓ ${AI[state.ai].n} geçmişine göre`;
+  $('#r-src').textContent = `✓ ${AI[state.ai].n} seni sohbetlerinden tanıdı`;
   $('#r-house').textContent = H.name+' binası';
   $('#r-house').style.color = H.acc;
   $('#r-text').textContent = analysis(c,state.name);
