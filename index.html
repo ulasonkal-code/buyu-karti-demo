@@ -208,7 +208,8 @@
 </div>
 
 <script>
-/* Canlıda Onedio sunucusunun adresi (ör. 'https://api.onedio.com'). Doluysa görsel sunucudan gelir. */
+/* Görsel üreten uç noktanın tam adresi. Doluysa görsel buradan gelir.
+   Cloudflare Worker: 'https://hp-kart.KULLANICI.workers.dev/kart'  ·  Onedio sunucusu: 'https://api.onedio.com/api/hp/kart' */
 const API_BASE = '';
 /* Yapay zekânın vereceği dönüş linkinin adresi. Canlıda 'https://www.onedio.com/hp' yazılır. */
 const PAGE_URL = '';
@@ -394,12 +395,12 @@ async function loadImg(src, cors){ const img=new Image(); if(cors) img.crossOrig
 async function generateImage(c){
   if(imgCache[state.key]) return imgCache[state.key];
   let img=null;
-  if(API_BASE){                                   // canlı: Onedio sunucusu (sunucu/server.js)
-    const res=await fetch(API_BASE.replace(/\/$/,'')+'/api/hp/kart',{method:'POST',headers:{'Content-Type':'application/json'},
+  if(API_BASE){                                   // canlı: Worker (worker/worker.js) ya da Onedio sunucusu (sunucu/server.js)
+    const res=await fetch(API_BASE,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({kodlar:{...c,t:c.t.join(',')}})});
     const j=await res.json().catch(()=>({}));
-    if(!res.ok || !j.gorselUrl) throw new Error(j.hata || ('HTTP '+res.status));
-    img=await loadImg(new URL(j.gorselUrl, API_BASE).href, true);
+    if(!res.ok || !(j.gorsel || j.gorselUrl)) throw new Error(j.hata || ('HTTP '+res.status));
+    img = j.gorsel ? await loadImg(j.gorsel, false) : await loadImg(new URL(j.gorselUrl, API_BASE).href, true);
   } else {                                        // yerel deneme: doğrudan OpenAI
     const key=$('#oa-key').value.trim();
     if(!LOCAL || !key) return null;
