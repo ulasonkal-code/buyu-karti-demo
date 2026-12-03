@@ -172,7 +172,7 @@
         <b>Sonuç kodları</b>
         <pre class="code" id="codes-json" style="margin-top:8px"></pre>
         <hr>
-        <b>Onedio sunucusunun OpenAI'a göndereceği istek</b>
+        <b>Sunucunun fal.ai'a gönderdiği istek</b>
         <pre class="code" id="img-prompt" style="margin-top:8px"></pre>
       </div>
     </div>
@@ -210,7 +210,8 @@
 <script>
 /* Görsel üreten uç noktanın tam adresi. Doluysa görsel buradan gelir.
    Cloudflare Worker: 'https://hp-kart.KULLANICI.workers.dev/kart'  ·  Onedio sunucusu: 'https://api.onedio.com/api/hp/kart' */
-const API_BASE = '';
+const API_BASE = 'https://hp-kart.ulasonkal.workers.dev/kart';
+const FAL_MODEL = 'openai/gpt-image-2';
 /* Yapay zekânın vereceği dönüş linkinin adresi. Canlıda 'https://www.onedio.com/hp' yazılır. */
 const PAGE_URL = '';
 const ARTIFACT_URL = 'https://claude.ai/artifact/AHxgs9WF5v5DRTHLCAg255';
@@ -381,8 +382,8 @@ Painterly, cinematic night lighting, starry sky.
 Keep the bottom third darker and calm (text will be placed there).`;
 }
 function apiRequest(c){
-  return `POST https://api.openai.com/v1/images/generations
-${JSON.stringify({model:($('#oa-model').value.trim()||'gpt-image-1'), size:'1024x1536', n:1, quality:'medium', prompt:imagePrompt(c)},null,2)}`;
+  return `POST https://fal.run/${FAL_MODEL}
+${JSON.stringify({prompt:imagePrompt(c), image_size:{width:1024,height:1536}, quality:'medium', num_images:1, output_format:'webp'},null,2)}`;
 }
 function analysis(c,name){
   const H=HOUSES[c.h],P=PATRONUS[c.p],W=WANDS[c.a],D=DERS[c.d];
@@ -425,7 +426,7 @@ async function start(raw){
   $('#img-prompt').textContent = apiRequest(codes);
   $('#fix-warn').innerHTML = fixes.length? `<div class="warn">Düzeltilen değerler:<br>${fixes.map(f=>'• '+f).join('<br>')}</div>`:'';
   const willGen = API_BASE || (LOCAL && $('#oa-key').value.trim());
-  $('#gen-label').textContent = willGen ? 'Görsel OpenAI ile üretiliyor (önbellekte yoksa 20-60 sn)' : 'Görsel üretiliyor (demo: tarayıcıda çiziliyor)';
+  $('#gen-label').textContent = willGen ? 'Görsel GPT Image 2 ile üretiliyor (ilk kez üretiliyorsa 20-60 sn)' : 'Görsel üretiliyor (demo: tarayıcıda çiziliyor)';
   const items=[...document.querySelectorAll('#proc > div')]; items.forEach(d=>{d.className='';d.querySelector('i').textContent=''});
   show('proc');
   const fontReady = document.fonts ? Promise.all([document.fonts.load('800 60px Cinzel'),document.fonts.load('600 30px Inter')]).catch(()=>{}) : Promise.resolve();
@@ -437,7 +438,7 @@ async function start(raw){
     items[i].className='ok'; items[i].querySelector('i').textContent='✓';
   }
   await fontReady;
-  if(imgErr) $('#fix-warn').innerHTML += `<div class="warn">OpenAI görseli alınamadı (${imgErr.replace(/</g,'&lt;')}). Şablon görsel kullanıldı.</div>`;
+  if(imgErr) $('#fix-warn').innerHTML += `<div class="warn">Görsel üretilemedi (${imgErr.replace(/</g,'&lt;')}). Şablon görsel kullanıldı.</div>`;
   state.imgSource = img ? 'openai' : 'demo';
   renderResult(img);
 }
@@ -522,14 +523,14 @@ function renderResult(img){
   const real = state.imgSource==='openai';
   $('#r-tech').innerHTML = `<span>Analiz</span><b>${AI[state.ai].n} (kullanıcının kendi hesabı, geçmişiyle)</b>
     <span>Onedio'ya gelen</span><b>Yalnızca kart kodu</b>
-    <span>Görsel</span><b>${real?'OpenAI görsel API\'si':'Şablon çizim (canlıda OpenAI görsel API\'si)'}</b>
+    <span>Görsel</span><b>${real?'fal.ai · GPT Image 2':'Şablon çizim (görsel servisi yanıt vermedi)'}</b>
     <span>Önbellek anahtarı</span><b style="word-break:break-all">${state.key}</b>
     <span>Görsel havuzu</span><b>${Object.keys(HOUSES).length*Object.keys(PATRONUS).length*Object.keys(WANDS).length*Object.keys(DERS).length} kombinasyon</b>
     <span>Düzeltme</span><b>${state.fixes.length?state.fixes.length+' değer düzeltildi':'Yok'}</b>`;
   $('#r-prompt').textContent = apiRequest(c);
   $('#r-imgnote').textContent = real
-    ? 'Görseli OpenAI üretti; isim, bina ve özellikler kodla üzerine yazıldı.'
-    : 'Bu demoda görsel tarayıcıda çiziliyor. Canlıda Onedio sunucusu yukarıdaki isteği OpenAI görsel API\'sine gönderir; aynı kombinasyon tekrar gelirse önbellekteki görsel kullanılır.';
+    ? 'Görseli GPT Image 2 (fal.ai üzerinden) üretti; isim, bina ve özellikler kodla üzerine yazıldı. Aynı kombinasyon tekrar gelirse önbellekteki görsel kullanılır.'
+    : 'Görsel servisine ulaşılamadığı için şablon çizim kullanıldı.';
   show('result');
 }
 $('#restart').onclick=()=>{ state.codes=null; $('#paste').value=''; $('#sim').innerHTML=''; $('#ai-wait').hidden=true;
